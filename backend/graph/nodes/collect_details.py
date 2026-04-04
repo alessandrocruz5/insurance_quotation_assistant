@@ -379,6 +379,18 @@ def _requested_edit_fields(insurance_type: InsuranceType, user_input: str) -> li
         aliases = _FIELD_ALIASES.get(field_name, ())
         if any(alias in lowered for alias in aliases):
             requested_fields.append(field_name)
+    if requested_fields:
+        return requested_fields
+
+    # Allow value-only edit requests like "change from standard to comprehensive"
+    # to resolve to a single enum-backed field when the target is unambiguous.
+    inferred_fields = [
+        field_name
+        for field_name in _REQUIRED_FIELDS[insurance_type]
+        if field_name in _VALUE_PATTERNS and _extract_choice(user_input, field_name) is not None
+    ]
+    if len(inferred_fields) == 1:
+        return inferred_fields
     return requested_fields
 
 
